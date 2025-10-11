@@ -6,7 +6,7 @@ import { client } from '@/lib/sanity/client';
 import { GetWorkoutRecordQueryResult } from '@/lib/sanity/types';
 import { formatDuration } from 'lib/utils';
 import { Ionicons } from '@expo/vector-icons';
-import { get } from 'react-native/Libraries/TurboModule/TurboModuleRegistry';
+// import { get } from 'react-native/Libraries/TurboModule/TurboModuleRegistry';
 
 const getWorkoutRecordQuery = defineQuery(`*[_type == "workout" && _id == $workoutId][0] {
         _id,
@@ -202,7 +202,7 @@ export default function WorkoutRecord() {
                             <ActivityIndicator size="small" color="#ffffff" />
                         ) : (
                             <>
-                                <Ionicons className='trash-outline' size={16} color="#FFFFFF" />
+                                <Ionicons name='trash-outline' size={16} color="#FFFFFF" />
                                 <Text className='text-white font-medium ml-2'>Delete</Text>
                             </>
                         )}

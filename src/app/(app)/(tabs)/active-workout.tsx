@@ -1,13 +1,26 @@
-import { View, Text, StatusBar, Platform, TouchableOpacity, Alert, KeyboardAvoidingView, ScrollView, TextInput } from 'react-native'
+import { View, Text, StatusBar, Platform, TouchableOpacity, Alert, KeyboardAvoidingView, ScrollView, TextInput, ActivityIndicator } from 'react-native'
 import React, { useState } from 'react'
 import { useStopwatch } from 'react-timer-hook'
 import { useWorkoutStore, WorkoutSet } from 'store/workout-store';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import ExerciseSelectionModal from '@/app/components/ExerciseSelectionModal';
+import { client } from '@/lib/sanity/client';
+import { defineQuery } from 'groq';
+import { useUser } from '@clerk/clerk-expo';
+import { WorkoutData } from '@/app/api/save-workout+api';
+
+// Query to find exercise by name
+const findExerciseQuery = 
+    defineQuery(`*[_type == "exercise" && name == $name][0] {
+    _id,
+    name,
+  }`);
 
 
 export default function ActiveWorkout() {
+  const { user } = useUser();
+  const [isSaving, setIsSaving] = useState(false);
 
   const [showExerciseSelection, setShowExerciseSelection] = useState(false);
 
@@ -33,12 +46,126 @@ export default function ActiveWorkout() {
       if (workoutExercises.length === 0) {
         reset();
       }
-     }, [workoutExercises.length, reset])
+    }, [workoutExercises.length, reset])
   );
 
 
   const getWorkoutDuration = () => {
     return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+  };
+
+
+  const endWorkout = async () => {
+    const saved = await saveWorkoutToDatabase();
+
+    if (saved) {
+      Alert.alert("Workout saved", "Your workout has been saved successfully!");
+      //Reset the workout
+      resetWorkout();
+
+      router.replace ("/(app)/(tabs)/history?refresh=true");
+    }
+  };
+
+  const saveWorkoutToDatabase = async () => {
+    // Check if already saving to prevent multiple attempts
+    if (isSaving) return false;
+
+    setIsSaving(true);
+
+    try {
+      // Implement saving...
+      // Use stopwatch total seconds for duration
+      const durationSeconds = totalSeconds;
+
+      //  Transform exercises data to match Sanity schema
+      // Promise is used when you want to do two or more processes in parallel
+      const exercisesForSanity = await Promise.all(
+        workoutExercises.map(async (exercise) => {
+          // Find the exercise document in Sanity by name
+          const exerciseDoc = await client.fetch(findExerciseQuery, {
+            name: exercise.name,
+          });
+
+          if (!exerciseDoc) {
+            throw new Error(`Exercise "${exercise.name}" not found in database.`);
+          }
+
+          // Transform sets to match schema (only completed sets, convert to numbers)
+          const setsForSanity = exercise.sets
+            .filter((set) => set.isCompleted && set.reps && set.weight)
+            .map((set) => ({
+              _type: "set",
+              _key: Math.random().toString(36).substr(2, 9), // Random key for Sanity
+              reps: parseInt(set.reps, 10) || 0,
+              weight: parseFloat(set.weight) || 0,
+              weightUnit: set.weightUnit,
+            }));
+
+          return {
+            _type: "workoutExercise",
+            _key: Math.random().toString(36).substr(2, 9),
+            exercise: {
+              _type: "reference",
+              _ref: exerciseDoc._id,
+            },
+            sets: setsForSanity,
+          };
+        })
+      );
+
+      // Filter out exercises with no completed sets
+      const validExercises = exercisesForSanity.filter(
+        (exercise) => exercise.sets.length > 0
+      );
+
+      if (validExercises.length === 0) {
+        Alert.alert(
+          "No Completed sets",
+          "Please complet at least one set before saving the workout."
+        );
+        return false;
+      }
+
+      // Create the workout document
+      const workoutData: WorkoutData = {
+        _type: "workout",
+        userId: user.id,
+        date: new Date().toISOString(),
+        duration: durationSeconds,
+        exercises: validExercises,
+      };
+
+      // Save to sanity via API
+      const result = await fetch("/api/save-workout", {
+        method: "POST",
+        body: JSON.stringify({ workoutData }),
+      });
+
+      console.log("Workout saved successfully:", result);
+      return true;
+
+    } catch (error) {
+      console.error("Error saving workout:", error);
+      Alert.alert("Save Failed", "Failed to save workout. Please try again.");
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  const saveWorkout = () => {
+    // Are you sure you want to complete the workout?
+    Alert.alert(
+      "Complete Workout",
+      "Are you sure you wnat to complete the workout?",
+
+      [
+        { text: "Cancel", style: "cancel"},
+        { text: "complete", onPress: async () => await endWorkout()},
+        
+      ]
+    );
   };
 
 
@@ -399,6 +526,41 @@ export default function ActiveWorkout() {
                   </Text>
                 </View>
               </TouchableOpacity>
+
+              {/* Complete Workout Button */}
+              <TouchableOpacity
+                onPress={saveWorkout}
+                className={`rounded-2xl py-4 items-center mb-8 ${
+                  isSaving || 
+                  workoutExercises.length === 0 ||
+                  workoutExercises.some((exercise) => 
+                    exercise.sets.some((set) => !set.isCompleted)
+                  ) 
+                    ? "bg-gray-400"
+                    : "bg-green-600 active:bg-green-700"
+                }`}
+                disabled={
+                  isSaving || 
+                  workoutExercises.length === 0 ||
+                  workoutExercises.some((exercise) =>
+                    exercise.sets.some((set) => !set.isCompleted)
+                  )
+                }
+              >
+                {isSaving ? (
+                  <View className="flex-row items-center">
+                    <ActivityIndicator size="small" color="white" />
+                    <Text className="text-whitefont-semibold text-lg ml-2">
+                      Saving...
+                    </Text>
+                  </View>
+                ) : (
+                  <Text className="text-white font-semibold text-lg">
+                    Completed Workout
+                  </Text>
+                )}
+              </TouchableOpacity>
+
             </ScrollView>
           </KeyboardAvoidingView>
 
@@ -409,7 +571,7 @@ export default function ActiveWorkout() {
           visible={showExerciseSelection}
           onClose={() => setShowExerciseSelection(false)}
         />
-      <Text>active-workout</Text>
+      
     </View>
   )
 }

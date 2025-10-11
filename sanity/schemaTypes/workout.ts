@@ -32,7 +32,7 @@ export default defineType({
     }),
     defineField({
       name: 'exercises',
-      title: 'Exercises',
+      title: 'Workout Exercises',
       description: 'The exercises performed in this workout, including reps and weight.',
       type: 'array',
       of: [
@@ -57,8 +57,8 @@ export default defineType({
               of: [
                 defineArrayMember({
                   type: 'object',
-                  name: 'exerciseSet',
-                  title: 'Exercise Set',
+                  name: 'set',
+                  title: 'Set',
                   fields: [
                     defineField({
                       name: 'reps',

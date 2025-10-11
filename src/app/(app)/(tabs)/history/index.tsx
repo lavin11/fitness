@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { defineQuery } from "groq";
 import { formatDuration } from "lib/utils";
 import React, { useEffect } from "react";
-import { ActivityIndicator, RefreshControl, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, RefreshControl, SafeAreaView, ScrollView, StatusBar, Text, TouchableOpacity, View } from "react-native";
 
 export const getWorkoutsQuery = defineQuery(
   `*[_type == "workout" && userId == $userId] | order(date desc) {
@@ -131,8 +131,10 @@ export default function HistoryPage() {
 
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50 mt-4">
-      <View className="px-6 py-4 bg-white border-b border-gray-200">
+    <SafeAreaView className="flex-1 bg-gray-50 mt-5">
+      <StatusBar barStyle="dark-content" backgroundColor="white" />
+      {/* Header */}
+      <View className="px-6 py-4 bg-white border-b border-gray-200 mt-2">
         <Text className="text-2xl font-bold text-gray-900">
           Workout History
         </Text>
