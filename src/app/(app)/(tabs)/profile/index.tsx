@@ -6,29 +6,30 @@ import { defineQuery } from "groq";
 import { formatDuration } from "lib/utils";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { getWorkoutsQuery } from "../history";
 
 
-export const getWorkoutsQuery = 
-defineQuery(`*[_type == "workout" && userId == $userId] | order(date desc) {
-    _id,
-    date,
-    duration,
-    exercises[] {
-      exercise-> {
-        _id,
-        name,
-      },
-      sets[]{
-        reps,
-        weight,
-        weightUnit,
-        _type,
-        _key,
-      },
-      _type,
-      _key
-    }
-  }`);
+// export const getWorkoutsQuery = 
+// defineQuery(`*[_type == "workout" && userId == $userId] | order(date desc) {
+//     _id,
+//     date,
+//     duration,
+//     exercises[] {
+//       exercise-> {
+//         _id,
+//         name,
+//       },
+//       sets[]{
+//         reps,
+//         weight,
+//         weightUnit,
+//         _type,
+//         _key,
+//       },
+//       _type,
+//       _key
+//     }
+//   }`);
 
 
 export default function ProfilePage() {
@@ -205,6 +206,26 @@ export default function ProfilePage() {
                   <Ionicons name="person-outline" size={20} color="#3B82F6" />
                 </View>
                 <Text className="text-gray-900 font-medium">Edit Profile</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#6B7280" />
+            </TouchableOpacity>
+
+            <TouchableOpacity className="flex-row items-center justify-between p-4 border-b border-gray-100">
+              <View className="flex-row items-center">
+                <View className="w-10 h-10 bg-purple-100 rounded-full items-center justify-center mr-3">
+                  <Ionicons name="settings-outline" size={20} color="#8B5CF6" />
+                </View>
+                <Text className="text-gray-900 font-medium">Preferences</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#6B7280" />
+            </TouchableOpacity>
+
+            <TouchableOpacity className="flex-row items-center justify-between p-4 border-b border-gray-100">
+              <View className="flex-row items-center">
+                <View className="w-10 h-10 bg-orange-100 rounded-full items-center justify-center mr-3">
+                  <Ionicons name="help-circle-outline" size={20} color="#F59E0B" />
+                </View>
+                <Text className="text-gray-900 font-medium">Help & Support</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color="#6B7280" />
             </TouchableOpacity>
